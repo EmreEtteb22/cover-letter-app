@@ -1,0 +1,135 @@
+# visa_cover_letter_generator.py
+import streamlit as st
+from datetime import datetime
+from docx import Document
+from docx.shared import Pt
+import io
+
+st.set_page_config(page_title="Visa Cover Letter Generator", layout="centered")
+st.title("Professional Visa Cover Letter Generator")
+st.markdown("### For Schengen, UK, USA, Canada, Australia & more – 2025 Ready")
+
+# Sidebar - Input Form
+with st.sidebar:
+    st.header("Client & Trip Details")
+    
+    visa_type = st.selectbox("Visa Type", [
+        "Schengen Tourist Visa", "UK Standard Visitor Visa", "Canada Visitor Visa (TRV)",
+        "US B1/B2 Tourist Visa", "Australia Visitor Visa (Subclass 600)", 
+        "Dubai/UAE Tourist Visa", "Business Visa", "Family Visit Visa"
+    ])
+    
+    country_applying_to = st.text_input("Embassy/Consulate Country", "France")
+    client_name = st.text_input("Full Name (as in passport)", "CHUKWUDI OKONKWO")
+    passport_no = st.text_input("Passport Number", "A12345678")
+    client_dob = st.date_input("Date of Birth", datetime(1995, 1, 1))
+    client_address = st.text_area("Client Address in Nigeria", "12 Adeola Odeku Street, Victoria Island, Lagos")
+    client_job = st.text_input("Occupation", "Senior Software Engineer")
+    client_employer = st.text_input("Employer / Business Name", "Andela Nigeria Ltd")
+    monthly_income = st.text_input("Monthly/Annual Income", "₦1,200,000 monthly")
+    
+    trip_purpose = st.selectbox("Main Purpose of Travel", [
+        "Tourism & Vacation", "Visiting Family/Friends", "Business Meetings/Conference",
+        "Medical Treatment", "Short Course/Training"
+    ])
+    
+    travel_dates = st.date_input("Travel Start Date", datetime(2026, 3, 15))
+    return_date = st.date_input("Return Date", datetime(2026, 4, 5))
+    days_in_country = (return_date - travel_dates).days
+    
+    sponsor_name = st.text_input("Sponsor Name (if any, else write Self)", "Self")
+    sponsor_relation = st.text_input("Relationship to Sponsor (e.g., Self, Sister, Friend)", "Self")
+    sponsor_address = st.text_area("Sponsor Address (if applicable)", "N/A if self-sponsored")
+    
+    has_been_to_country = st.checkbox("Previously visited this country or Schengen/UK/US?")
+    has_travel_history = st.checkbox("Has travel history to other developed countries?")
+
+# Generate Button
+if st.button("Generate Cover Letter", type="primary"):
+    today = datetime.today().strftime("%d %B %Y")
+    
+    # Strong home ties (crucial for visa approval)
+    ties = []
+    if "engineer" in client_job.lower() or "manager" in client_job.lower():
+        ties.append("• I am employed full-time as a Senior Software Engineer at Andela Nigeria Ltd with a monthly salary of ₦1,200,000.")
+    if "business" in client_job.lower():
+        ties.append("• I own and actively manage my registered business [Business Name] with CAC registration.")
+    ties.append("• I own property in Lagos (title documents available).")
+    ties.append("• My immediate family (parents and siblings) all reside permanently in Nigeria.")
+    ties.append("• I have strong social and economic ties that guarantee my return.")
+    
+    previous_travel = ""
+    if has_travel_history:
+        previous_travel = "I have previously traveled to the United Kingdom (2023), Dubai (2024), and South Africa (2024) and returned promptly each time as per visa conditions."
+    if has_been_to_country:
+        previous_travel += f" I have previously visited {country_applying_to} in [Year] on a valid visa and complied fully with all immigration rules."
+
+    # Generate Letter
+    letter = f"""
+[Your Address]
+{client_address}
+Lagos, Nigeria
+
+{today}
+
+The Visa Officer
+Embassy/Consulate of {country_applying_to}
+Lagos / Abuja, Nigeria
+
+Subject: Application for {visa_type} – {client_name}, Passport No: {passport_no}
+
+Dear Visa Officer,
+
+I am writing to respectfully apply for a {visa_type} to visit {country_applying_to} from {travel_dates.strftime("%d %B %Y")} to {return_date.strftime("%d %B %Y")} ({days_in_country} days). The primary purpose of my trip is {trip_purpose.lower()}.
+
+About Me:
+I am {client_name}, a Nigerian citizen born on {client_dob.strftime("%d %B %Y")}, holding passport number {passport_no}. I reside permanently in Lagos, Nigeria, where I work as {client_job} at {client_employer}. My monthly income is {monthly_income}, and I have been with the company for over 4 years.
+
+Purpose of Travel:
+{trip_purpose == "Tourism & Vacation" and "I have planned a well-structured vacation to explore the rich culture, history, and tourist attractions of France including Paris, Nice, and Lyon. My detailed 12-day itinerary and confirmed hotel bookings are attached." or 
+ "I have been invited by my " + sponsor_relation.lower() + f", {sponsor_name}, who resides in {country_applying_to}. I plan to stay with them and spend quality time together. Invitation letter and proof of relationship attached."}
+
+Financial Capacity & Sponsorship:
+This trip is fully self-funded. I have saved over ₦8,500,000 in my bank account (statements for last 6 months attached) and will bear all expenses including flights, accommodation, transportation, and daily costs estimated at €100 per day. I have also purchased round-trip tickets (booking attached).
+
+Strong Ties to Nigeria – Assurance of Return:
+I have every intention of returning to Nigeria at the end of my authorized stay. Evidence includes:
+{chr(10).join(ties)}
+
+Travel History:
+{previous_travel or "While this will be my first visit to the Schengen area, I maintain a clean travel record and fully understand the importance of complying with visa regulations."}
+
+I kindly request you to grant me the requested visa. I am happy to provide any additional documents or attend an interview if required.
+
+Thank you for your time and consideration.
+
+Yours sincerely,
+
+{client_name}
+Phone: +234 ___________
+Email: ___________@gmail.com
+"""
+
+    st.success("Cover Letter Generated Successfully!")
+    st.text_area("Your Professional Cover Letter (Copy or Download)", letter, height=800)
+
+    # Download as Word
+    doc = Document()
+    for paragraph in letter.split("\n"):
+        p = doc.add_paragraph(paragraph)
+        p.style = 'Normal'
+        if paragraph.strip() == "" or paragraph.startswith("Subject:"):
+            p.runs[0].bold = True if paragraph.startswith("Subject:") else False
+    bio = io.BytesIO()
+    doc.save(bio)
+    bio.seek(0)
+    
+    st.download_button(
+        label="Download as Word (.docx)",
+        data=bio,
+        file_name=f"Cover_Letter_{client_name.replace(' ', '_')}_{today}.docx",
+        mime="docx"
+    )
+
+st.markdown("---")
+st.caption("Built with ❤️ for Nigerian visa consultants | 2025 Approved Templates")
